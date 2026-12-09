@@ -1,7 +1,7 @@
 {% extends "admin_base.html" %}
 {% block content %}
 <h1>Disponibilità</h1>
-<p class="muted">L'orario settimanale vale per tutti i giorni; le eccezioni sostituiscono l'orario di un giorno specifico (chiusura o fasce personalizzate). I clienti possono prenotare nei prossimi 90 giorni.</p>
+<p class="muted">L'orario settimanale vale per tutti i giorni; le eccezioni sostituiscono l'orario di un giorno specifico (chiusura o fasce personalizzate). I clienti possono prenotare nei prossimi 90 giorni. Tutti gli orari sono nel fuso <strong>{{ tz_name }}</strong>.</p>
 
 <div class="cols">
   <section class="card">
@@ -64,7 +64,7 @@
     <div class="weekly">
       {% for e in exceptions %}
       <div class="wd">
-        <div class="wd-name" style="width:auto;min-width:150px">{{ e.day|giorno }}</div>
+        <div class="wd-name" style="width:auto;min-width:150px">{{ e.day|data }}</div>
         {% for r in e.rows %}
           <span class="chip {{ 'closed' if r.start is none }}" title="{{ r.note }}">
             {{ 'Chiuso' if r.start is none else r.start ~ '–' ~ r.end }}{% if r.note %} · {{ r.note }}{% endif %}

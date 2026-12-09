@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Informativa privacy · {{ site_name }}{% endblock %}
+{% block content %}
+<article class="card prose narrow-wide">
+  <div class="eyebrow">Informativa ai sensi dell'art. 13 del Regolamento UE 2016/679 (GDPR)</div>
+  <h1>Informativa privacy</h1>
+
+  {% if not s.privacy_controller %}
+  <div class="notice">Informativa in fase di completamento: i dati del titolare non sono ancora stati inseriti.</div>
+  {% endif %}
+
+  <h2>1. Titolare del trattamento</h2>
+  <p>
+    {% if s.privacy_controller %}<strong>{{ s.privacy_controller }}</strong>{% else %}<em>da indicare</em>{% endif %}
+    {% if s.privacy_vat %}<br>{{ s.privacy_vat }}{% endif %}
+    {% if s.privacy_address %}<br>{{ s.privacy_address }}{% endif %}
+    {% if s.privacy_email %}<br>Email: <a href="mailto:{{ s.privacy_email }}">{{ s.privacy_email }}</a>{% endif %}
+  </p>
+
+  <h2>2. Quali dati raccogliamo</h2>
+  <p>Quando prenoti una call raccogliamo: nome e cognome, indirizzo email{% if s.phone_mode != 'hidden' %}, numero di telefono ({{ 'obbligatorio' if s.phone_mode == 'required' else 'facoltativo' }}){% endif %}, le eventuali note che scrivi, il giorno e l'orario scelti.
+    Per proteggere il servizio da abusi registriamo anche un codice anonimo (hash) ricavato dal tuo indirizzo IP, che non permette di risalire all'indirizzo stesso.</p>
+
+  <h2>3. Perché li usiamo e su quale base</h2>
+  <ul>
+    <li>Organizzare e svolgere la call che hai richiesto, inviarti conferma, eventuali promemoria e comunicazioni su modifiche o annullamenti. Base giuridica: esecuzione di misure precontrattuali o contrattuali adottate su tua richiesta (art. 6, par. 1, lett. b GDPR).</li>
+    <li>Prevenire usi abusivi del modulo di prenotazione. Base giuridica: legittimo interesse del titolare alla sicurezza del servizio (art. 6, par. 1, lett. f GDPR).</li>
+  </ul>
+  <p>Il conferimento dei dati richiesti è necessario per prenotare: senza di essi non è possibile fissare la call. Non usiamo i tuoi dati per marketing né per profilazione e non prendiamo decisioni automatizzate che ti riguardano.</p>
+
+  <h2>4. Chi tratta i dati</h2>
+  <p>I dati sono trattati dal titolare. {% if google %}Per gestire calendario, email e videochiamate usiamo i servizi di Google (Google Calendar, Gmail, Google Meet), forniti da Google Ireland Ltd: i dati della prenotazione vengono quindi salvati anche sull'account Google del titolare. Google può trasferire dati fuori dall'Unione Europea, con le garanzie previste dal GDPR (EU-US Data Privacy Framework e clausole contrattuali standard).{% endif %}
+    Il sito è ospitato presso un fornitore di servizi di hosting. I dati non vengono diffusi né venduti.</p>
+
+  <h2>5. Per quanto tempo li conserviamo</h2>
+  <p>{% if s.privacy_retention_months|int > 0 %}Conserviamo i dati della prenotazione per {{ s.privacy_retention_months }} mesi dopo la data della call, poi vengono cancellati automaticamente dal sistema di prenotazione.{% else %}Conserviamo i dati della prenotazione per il tempo necessario a gestire il rapporto con te; puoi chiederne la cancellazione in qualsiasi momento.{% endif %}
+    Il codice anonimo legato all'indirizzo IP viene cancellato entro 24 ore. Gli eventi creati nel calendario e le email inviate restano nell'account Google del titolare finché non vengono eliminati.</p>
+
+  <h2>6. I tuoi diritti</h2>
+  <p>Puoi chiedere in ogni momento l'accesso ai tuoi dati, la rettifica, la cancellazione, la limitazione del trattamento, la portabilità e opporti al trattamento basato sul legittimo interesse (artt. 15–22 GDPR){% if s.privacy_email %}, scrivendo a <a href="mailto:{{ s.privacy_email }}">{{ s.privacy_email }}</a>{% endif %}.
+    Puoi annullare o spostare la call dal link che trovi nell'email di conferma.
+    Hai anche il diritto di presentare reclamo al Garante per la protezione dei dati personali (<a href="https://www.garanteprivacy.it" target="_blank" rel="noopener">www.garanteprivacy.it</a>).</p>
+
+  <h2>7. Cookie</h2>
+  <p>Il sito usa un solo cookie tecnico di sessione, necessario per il funzionamento del modulo di prenotazione e per la sicurezza. Non usiamo cookie di profilazione né strumenti di analisi di terze parti.</p>
+
+  {% if s.privacy_extra %}
+  <h2>8. Ulteriori informazioni</h2>
+  <p style="white-space:pre-line">{{ s.privacy_extra }}</p>
+  {% endif %}
+</article>
+{% endblock %}

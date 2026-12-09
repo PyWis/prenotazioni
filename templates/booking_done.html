@@ -1,23 +1,40 @@
 {% extends "base.html" %}
-{% block title %}Prenotazione {{ 'annullata' if b.status == 'cancelled' else 'confermata' }} · {{ site_name }}{% endblock %}
+{% set cancelled = b.status == 'cancelled' %}
+{% block title %}Prenotazione {{ 'annullata' if cancelled else 'confermata' }} · {{ site_name }}{% endblock %}
 {% block content %}
-<div class="card" style="max-width:620px;margin:0 auto">
-  {% if b.status == 'cancelled' %}
+<div class="card narrow">
+  {% if cancelled %}
+    <div class="done-icon cancel">×</div>
     <h1>Prenotazione annullata</h1>
-    <p class="muted">Questa prenotazione è stata annullata.</p>
+    <p class="muted">Questa prenotazione è stata annullata{% if b.cancelled_by == 'client' %} su tua richiesta{% endif %}.</p>
+  {% elif past %}
+    <h1>Call conclusa</h1>
+    <p class="muted">Questa call si è già svolta.</p>
   {% else %}
     <div class="done-icon">✓</div>
     <h1>Prenotazione confermata</h1>
-    <p class="muted">Grazie {{ b.name }}! {% if b.user_notified %}Ti abbiamo inviato una email di conferma a <strong>{{ b.email }}</strong>.{% else %}Abbiamo registrato la tua richiesta.{% endif %}</p>
+    <p class="muted">Grazie {{ b.name }}! {% if b.user_notified %}Ti abbiamo inviato una email di conferma a <strong>{{ b.email }}</strong>.{% else %}Riceverai a breve una email di conferma a <strong>{{ b.email }}</strong>.{% endif %}
+      Conserva questa pagina (o l'email): da qui puoi annullare o spostare la call.</p>
   {% endif %}
   <dl class="details">
     <dt>Call</dt><dd>{{ b.title }}</dd>
     <dt>Quando</dt><dd>{{ b.start|giorno }}, {{ b.start|ora }}–{{ b.end|ora }}</dd>
     <dt>Fuso orario</dt><dd>{{ tz_name }}</dd>
-    {% if b.meet_link and b.status != 'cancelled' %}<dt>Link call</dt><dd><a href="{{ b.meet_link }}">{{ b.meet_link }}</a></dd>{% endif %}
+    {% if b.meet_link and not cancelled %}<dt>Link call</dt><dd><a href="{{ b.meet_link }}">{{ b.meet_link }}</a></dd>{% endif %}
     <dt>Email</dt><dd>{{ b.email }}</dd>
-    <dt>Telefono</dt><dd>{{ b.phone }}</dd>
+    {% if b.phone %}<dt>Telefono</dt><dd>{{ b.phone }}</dd>{% endif %}
   </dl>
-  <a class="btn secondary" href="{{ url_for('index') }}">Torna alla home</a>
+
+  {% if not cancelled and not past %}
+    {% if can_change %}
+    <div class="actions">
+      {% if can_reschedule %}<a class="btn" href="{{ url_for('client_reschedule', token=b.token) }}">Sposta la call</a>{% endif %}
+      <a class="btn danger" href="{{ url_for('client_cancel', token=b.token) }}">Annulla la call</a>
+    </div>
+    {% elif block_reason %}
+    <p class="muted small">{{ block_reason }}</p>
+    {% endif %}
+  {% endif %}
+  <p style="margin:18px 0 0"><a href="{{ url_for('index') }}">← Torna alla home</a></p>
 </div>
 {% endblock %}

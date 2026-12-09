@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Annulla la call · {{ site_name }}{% endblock %}
+{% block content %}
+<div class="card narrow">
+  <h1>Vuoi annullare la call?</h1>
+  <dl class="details">
+    <dt>Call</dt><dd>{{ b.title }}</dd>
+    <dt>Quando</dt><dd>{{ b.start|giorno }}, {{ b.start|ora }}–{{ b.end|ora }}</dd>
+    <dt>Fuso orario</dt><dd>{{ tz_name }}</dd>
+  </dl>
+  <p class="muted small">Se preferisci solo cambiare orario, puoi <a href="{{ url_for('client_reschedule', token=b.token) }}">spostare la call</a>.</p>
+  <form method="post" class="actions">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <button class="btn danger-solid" type="submit">Sì, annulla la call</button>
+    <a class="btn secondary" href="{{ url_for('booking_done', token=b.token) }}">No, torna indietro</a>
+  </form>
+</div>
+{% endblock %}

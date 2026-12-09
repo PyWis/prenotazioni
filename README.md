@@ -6,7 +6,9 @@ Webapp per prenotare call, con un'area pubblica e un'area admin.
 
 **Area pubblica**
 - `/`: elenco delle call pubbliche.
-- `/<link>` (es. `/consulenza-iniziale`): scelta di giorno e orario, poi nome, email, telefono e note.
+- `/<link>` (es. `/consulenza-iniziale`): scelta di giorno e orario, poi nome, email, telefono (obbligatorio, facoltativo o non richiesto: lo decide l'admin) e note. Il cliente deve dichiarare di aver letto l'informativa privacy.
+- `/prenotazione/<codice>`: pagina della prenotazione, linkata nelle email. Da qui il cliente può **annullare** o **spostare** la call fino a un certo numero di ore prima (impostabile, si può anche disattivare).
+- `/privacy`: informativa privacy generata con i dati inseriti dall'admin.
 - Si vedono i prossimi **15 giorni**. Se in quel periodo ci sono meno di **4 orari liberi**, la finestra si allarga finché ce ne sono almeno 4 (sempre entro i 90 giorni).
 - Gli orari liberi sono calcolati da: orario settimanale, eccezioni, prenotazioni esistenti, pausa tra le call, preavviso minimo e (se attivo) impegni già presenti nel tuo Google Calendar.
 
@@ -15,10 +17,20 @@ Webapp per prenotare call, con un'area pubblica e un'area admin.
 - **Prenotazioni**: prossime, passate e annullate. Puoi annullare (cancella l'evento e, se vuoi, avvisa il cliente) o riprovare l'invio se Google ha dato errore.
 - **Disponibilità**: fasce orarie per giorno della settimana, eccezioni per singolo giorno o per un intervallo (chiuso, oppure orari personalizzati), calendario dei prossimi 90 giorni con il numero di call prenotate.
 - **Link**: crea link diversi, ognuno con titolo, durata e descrizione. Ogni link può essere pubblico o privato, attivo o disattivato.
-- **Impostazioni**: nome del sito, email admin, fuso orario, preavviso minimo, pausa tra le call, intervallo tra gli orari proposti, collegamento a Google.
+- **Impostazioni**: nome del sito, email admin, fuso orario, preavviso minimo, pausa tra le call, intervallo tra gli orari proposti, telefono, annullamento/spostamento da parte del cliente, **fino a due promemoria** via email, dati per l'informativa privacy e periodo di conservazione, collegamento a Google.
+
+**Fuso orario**
+- L'admin sceglie il fuso orario in **Impostazioni**. Disponibilità, pagine ed email usano quel fuso.
+- Le prenotazioni sono salvate in UTC: se cambi fuso, restano allo stesso momento assoluto. I database creati con la versione precedente vengono convertiti automaticamente al primo avvio.
+
+**Protezioni**
+- Modulo di prenotazione: campo trappola invisibile contro i bot, massimo 5 prenotazioni l'ora per IP e massimo 3 call future per indirizzo email.
+- Login admin: massimo 8 tentativi errati in 10 minuti per IP.
+- IP ed email nei contatori sono salvati solo come hash e cancellati dopo 24 ore.
 
 **Google**
-- A ogni prenotazione crea un evento su Google Calendar (con link **Google Meet** se attivo) e invia tramite **Gmail** una email di conferma al cliente e una notifica all'admin.
+- A ogni prenotazione crea un evento su Google Calendar (con link **Google Meet** se attivo) e invia tramite **Gmail** una email di conferma al cliente e una notifica all'admin. Spostamenti e annullamenti aggiornano l'evento e avvisano entrambi.
+- Gli invii avvengono **in background**: il cliente non aspetta Google. Ogni invio fallito viene ritentato fino a 5 volte con attese crescenti; se fallisce ancora, in **Prenotazioni** compare "Errore invio" con il pulsante **Riprova**. Quando ricolleghi Google, gli invii falliti ripartono da soli.
 
 ## Avvio rapido
 
@@ -37,7 +49,10 @@ Variabili d'ambiente utili:
 |---|---|---|
 | `HOST` / `PORT` | `127.0.0.1` / `5000` | indirizzo del server di sviluppo |
 | `DATA_DIR` | `./data` | dove salvare database e file |
-| `PUBLIC_URL` | – | URL pubblico (es. `https://prenota.miosito.it`), usato per i link e per il redirect OAuth |
+| `PUBLIC_URL` | – | URL pubblico (es. `https://prenota.miosito.it`), usato per i link nelle email e per il redirect OAuth |
+| `TRUST_PROXY` | `0` | numero di reverse proxy davanti all'app. Mettilo a `1` dietro nginx/Caddy: solo allora l'app legge gli header `X-Forwarded-*` (altrimenti chiunque potrebbe falsificare il proprio IP) |
+| `SECURE_COOKIES` | `1` se `PUBLIC_URL` è https | cookie di sessione inviati solo su HTTPS |
+| `RUN_WORKER` | `1` | avvia il processo in background per email, eventi e promemoria |
 
 ## Collegare Google (Gmail + Calendar)
 
@@ -55,11 +70,12 @@ Le email partono dall'account Google collegato. Le notifiche admin vanno all'"Em
 ## In produzione
 
 ```bash
-PUBLIC_URL=https://prenota.miosito.it gunicorn -w 1 --threads 8 -b 127.0.0.1:8000 app:app
+PUBLIC_URL=https://prenota.miosito.it TRUST_PROXY=1 gunicorn -w 2 --threads 4 -b 127.0.0.1:8000 app:app
 ```
 
-- Usa **un solo worker** (`-w 1`) con più thread: il blocco che evita le doppie prenotazioni vale all'interno di un singolo processo.
-- Metti davanti un reverse proxy con HTTPS (nginx, Caddy…). L'app legge già gli header `X-Forwarded-*`.
+- Puoi usare più worker: le doppie prenotazioni sono evitate con transazioni SQLite (`BEGIN IMMEDIATE`) e la coda degli invii è sicura con più processi.
+- Metti davanti un reverse proxy con HTTPS (nginx, Caddy…) e imposta `TRUST_PROXY=1`.
+- Imposta sempre `PUBLIC_URL`: serve per i link nelle email (anche nei promemoria, che partono senza una richiesta web).
 - Fai il backup della cartella `data/` (contiene il database SQLite e il token Google).
 
 ## Struttura
@@ -67,15 +83,28 @@ PUBLIC_URL=https://prenota.miosito.it gunicorn -w 1 --threads 8 -b 127.0.0.1:800
 ```
 app.py              logica, rotte, calcolo disponibilità
 google_service.py   OAuth, Gmail, Calendar
-templates/          pagine HTML (pubbliche, admin, email)
+templates/          pagine HTML (pubbliche, admin, email, privacy)
+tests/              test automatici (pytest)
 static/style.css    stile
 data/               database (creato all'avvio)
 ```
 
 ## Password dimenticata
 
-Ferma l'app, imposta `must_change_password` a `1` e riavvia. Verrà generata una nuova password temporanea:
+Ferma l'app, imposta `must_change_password` a `1`, cancella l'eventuale file della password temporanea e riavvia. Verrà generata una nuova password temporanea:
 
 ```bash
 sqlite3 data/prenotazioni.db "UPDATE settings SET value='1' WHERE key='must_change_password'"
+rm -f data/password_admin_iniziale.txt
 ```
+
+Finché non la cambi, la password temporanea resta quella salvata nel file (così tutti i worker usano la stessa).
+
+## Test
+
+```bash
+pip install -r requirements.txt -r requirements-dev.txt
+python -m pytest
+```
+
+I test usano un Google finto e un orologio controllato: non serve alcun account.

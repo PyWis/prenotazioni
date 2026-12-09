@@ -6,11 +6,15 @@
 {% elif not admin_mail %}
 <div class="notice">Nessuna email admin impostata: non riceverai le notifiche. <a href="{{ url_for('admin_settings') }}">Impostala</a>.</div>
 {% endif %}
+{% if not privacy_ok %}
+<div class="notice">L'informativa privacy è incompleta: inserisci i dati del titolare in <a href="{{ url_for('admin_settings') }}#privacy">Impostazioni → Privacy</a>.</div>
+{% endif %}
 
 <div class="tabs">
   <a href="{{ url_for('admin_dashboard') }}" class="{{ 'active' if view == 'upcoming' }}">Prossime</a>
   <a href="{{ url_for('admin_dashboard', view='past') }}" class="{{ 'active' if view == 'past' }}">Passate</a>
   <a href="{{ url_for('admin_dashboard', view='cancelled') }}" class="{{ 'active' if view == 'cancelled' }}">Annullate</a>
+  <span class="muted small" style="align-self:center;margin-left:auto">Orari nel fuso {{ tz_name }}</span>
 </div>
 
 <div class="card">
@@ -20,27 +24,30 @@
   <tbody>
   {% for b in bookings %}
   <tr>
-    <td><strong>{{ b.start|giorno }}</strong><br>{{ b.start|ora }}–{{ b.end|ora }}</td>
+    <td><strong>{{ b.start|giorno }}</strong><br>{{ b.start|ora }}–{{ b.end|ora }}
+      {% if b.reschedules %}<br><span class="muted small">spostata {{ b.reschedules }} {{ 'volta' if b.reschedules == 1 else 'volte' }}</span>{% endif %}</td>
     <td>{{ b.title }}<br><span class="muted small">{{ b.duration }} min</span>
-      {% if b.meet_link %}<br><a class="small" href="{{ b.meet_link }}" target="_blank">Meet ↗</a>{% endif %}</td>
+      {% if b.meet_link and b.status == 'confirmed' %}<br><a class="small" href="{{ b.meet_link }}" target="_blank">Meet ↗</a>{% endif %}</td>
     <td><strong>{{ b.name }}</strong><br>
-      <a href="mailto:{{ b.email }}">{{ b.email }}</a><br>
-      <a href="tel:{{ b.phone }}">{{ b.phone }}</a></td>
+      <a href="mailto:{{ b.email }}">{{ b.email }}</a>
+      {% if b.phone %}<br><a href="tel:{{ b.phone }}">{{ b.phone }}</a>{% endif %}</td>
     <td class="note-cell">{{ b.notes }}</td>
     <td>
-      {% if b.status == 'cancelled' %}<span class="pill err">Annullata</span>
-      {% elif b.sync_error %}<span class="pill warn" title="{{ b.sync_error }}">Da sincronizzare</span>
-        <div class="small muted" style="max-width:220px">{{ b.sync_error }}</div>
+      {% if b.status == 'cancelled' %}<span class="pill err">Annullata{% if b.cancelled_by == 'client' %} dal cliente{% elif b.cancelled_by == 'admin' %} da te{% endif %}</span>
+      {% elif b.errors %}<span class="pill warn">Errore invio</span>
+        <div class="small muted" style="max-width:240px">{{ b.errors|join('; ') }}</div>
+      {% elif b.sending %}<span class="pill">In invio…</span>
       {% else %}<span class="pill ok">Confermata</span>{% endif %}
+      {% if b.status == 'cancelled' and b.errors %}<div class="small muted" style="max-width:240px">{{ b.errors|join('; ') }}</div>{% endif %}
     </td>
     <td style="white-space:nowrap">
-      {% if b.status == 'confirmed' %}
-        {% if b.sync_error %}
-        <form method="post" action="{{ url_for('admin_resync', bid=b.id) }}" class="inline">
-          <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-          <button class="btn small secondary">Riprova</button>
-        </form>
-        {% endif %}
+      {% if b.errors %}
+      <form method="post" action="{{ url_for('admin_resync', bid=b.id) }}" class="inline">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <button class="btn small secondary">Riprova</button>
+      </form>
+      {% endif %}
+      {% if b.status == 'confirmed' and view == 'upcoming' %}
         <details style="display:inline-block">
           <summary class="small" style="color:var(--err)">Annulla</summary>
           <form method="post" action="{{ url_for('admin_cancel', bid=b.id) }}" style="margin-top:6px">

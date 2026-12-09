@@ -1,15 +1,27 @@
 {% extends "base.html" %}
-{% block title %}{{ link.title }} · {{ site_name }}{% endblock %}
+{% set resched = mode == 'reschedule' %}
+{% block title %}{{ 'Sposta la call' if resched else link.title }} · {{ site_name }}{% endblock %}
 {% block content %}
 <div class="book">
   <aside class="card book-info">
-    <h1>{{ link.title }}</h1>
-    <div class="dur">⏱ {{ link.duration }} minuti</div>
-    {% if link.description %}<p style="white-space:pre-line">{{ link.description }}</p>{% endif %}
+    {% if resched %}
+      <div class="eyebrow">Sposta la call</div>
+      <h1>{{ link.title }}</h1>
+      <div class="dur">⏱ {{ link.duration }} minuti</div>
+      <p class="small" style="margin-bottom:6px"><span class="muted">Orario attuale</span><br>
+        <strong>{{ booking.start|giorno }}, {{ booking.start|ora }}–{{ booking.end|ora }}</strong></p>
+      <p class="muted small">Scegli un nuovo giorno e orario: ti invieremo una email con la conferma.</p>
+      <a class="small" href="{{ url_for('booking_done', token=booking.token) }}">← Torna alla prenotazione</a>
+    {% else %}
+      <h1>{{ link.title }}</h1>
+      <div class="dur">⏱ {{ link.duration }} minuti</div>
+      {% if link.description %}<p style="white-space:pre-line">{{ link.description }}</p>{% endif %}
+    {% endif %}
     <p class="muted small" style="margin-bottom:0">Orari nel fuso {{ tz_name }}.</p>
   </aside>
 
   <section class="card">
+    {% if errors.form %}<div class="flash flash-error">{{ errors.form }}</div>{% endif %}
     {% if not days %}
       <h2>Nessuna disponibilità</h2>
       <p class="muted" style="margin:0">Al momento non ci sono orari liberi. Riprova più avanti.</p>
@@ -17,8 +29,14 @@
     <form method="post" id="bookform" novalidate>
       <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
       <input type="hidden" name="slot" id="slot" value="{{ form.slot or '' }}">
+      {% if not resched %}
+      <div class="hp" aria-hidden="true">
+        <label for="website">Lascia vuoto questo campo</label>
+        <input type="text" id="website" name="website" tabindex="-1" autocomplete="off">
+      </div>
+      {% endif %}
 
-      <div class="step-title">1 · Scegli il giorno</div>
+      <div class="step-title first">1 · Scegli il giorno</div>
       <div class="days" id="days"></div>
 
       <div class="step-title">2 · Scegli l'orario</div>
@@ -26,6 +44,11 @@
       {% if errors.slot %}<div class="err-text">{{ errors.slot }}</div>{% endif %}
 
       <div id="details" class="hidden">
+        {% if resched %}
+        <div class="step-title">3 · Conferma</div>
+        <div class="summary" id="summary"></div>
+        <button class="btn" type="submit" id="submitbtn">Conferma nuovo orario</button>
+        {% else %}
         <div class="step-title">3 · I tuoi dati</div>
         <div class="summary" id="summary"></div>
         <div class="field">
@@ -39,18 +62,26 @@
             <input type="email" id="email" name="email" value="{{ form.email or '' }}" autocomplete="email" required>
             {% if errors.email %}<div class="err-text">{{ errors.email }}</div>{% endif %}
           </div>
+          {% if phone_mode != 'hidden' %}
           <div class="field">
-            <label for="phone">Telefono</label>
-            <input type="tel" id="phone" name="phone" value="{{ form.phone or '' }}" autocomplete="tel" placeholder="+39 333 1234567" required>
+            <label for="phone">Telefono {% if phone_mode == 'optional' %}<span class="muted">(facoltativo)</span>{% endif %}</label>
+            <input type="tel" id="phone" name="phone" value="{{ form.phone or '' }}" autocomplete="tel" placeholder="+39 333 1234567" {{ 'required' if phone_mode == 'required' }}>
             {% if errors.phone %}<div class="err-text">{{ errors.phone }}</div>{% endif %}
           </div>
+          {% endif %}
         </div>
         <div class="field">
           <label for="notes">Note <span class="muted">(facoltative)</span></label>
           <textarea id="notes" name="notes" maxlength="2000" placeholder="Di cosa vorresti parlare?">{{ form.notes or '' }}</textarea>
           {% if errors.notes %}<div class="err-text">{{ errors.notes }}</div>{% endif %}
         </div>
+        <div class="field">
+          <label class="check"><input type="checkbox" name="privacy" value="1" required {{ 'checked' if form.privacy }}>
+            <span>Ho letto l'<a href="{{ url_for('privacy') }}" target="_blank">informativa privacy</a></span></label>
+          {% if errors.privacy %}<div class="err-text">{{ errors.privacy }}</div>{% endif %}
+        </div>
         <button class="btn" type="submit" id="submitbtn">Conferma prenotazione</button>
+        {% endif %}
       </div>
     </form>
     {% endif %}

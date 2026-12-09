@@ -2,7 +2,7 @@
 {% block title %}Admin · {{ site_name }}{% endblock %}
 {% block header %}
 <header class="topbar"><div class="wrap">
-  <a class="brand" href="{{ url_for('admin_dashboard') }}">{{ site_name }} · Admin</a>
+  <a class="brand" href="{{ url_for('admin_dashboard') }}"><span class="brand-dot"></span>{{ site_name }} · Admin</a>
   {% if session.admin %}
   {% set ep = request.endpoint %}
   <nav>
