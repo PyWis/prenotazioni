@@ -105,6 +105,17 @@ def create_event(creds, calendar_id, tz_name, start, end, summary, description,
     return ev["id"], ""
 
 
+def update_event(creds, calendar_id, tz_name, event_id, start, end):
+    """Sposta un evento esistente al nuovo orario."""
+    service = _svc("calendar", "v3", creds)
+    body = {
+        "start": {"dateTime": start.isoformat(timespec="seconds"), "timeZone": tz_name},
+        "end": {"dateTime": end.isoformat(timespec="seconds"), "timeZone": tz_name},
+    }
+    service.events().patch(calendarId=calendar_id, eventId=event_id, body=body,
+                           sendUpdates="none").execute()
+
+
 def delete_event(creds, calendar_id, event_id):
     service = _svc("calendar", "v3", creds)
     try:

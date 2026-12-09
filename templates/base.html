@@ -9,7 +9,7 @@
 <body>
 {% block header %}
 <header class="topbar"><div class="wrap">
-  <a class="brand" href="{{ url_for('index') }}">{{ site_name }}</a>
+  <a class="brand" href="{{ url_for('index') }}"><span class="brand-dot"></span>{{ site_name }}</a>
 </div></header>
 {% endblock %}
 <main class="wrap">
@@ -18,6 +18,12 @@
   {% endwith %}
   {% block content %}{% endblock %}
 </main>
+{% block footer %}
+<footer class="footer"><div class="wrap">
+  <span>{{ site_name }}</span>
+  <a href="{{ url_for('privacy') }}">Informativa privacy</a>
+</div></footer>
+{% endblock %}
 {% block scripts %}{% endblock %}
 </body>
 </html>

@@ -9,9 +9,12 @@
     <div class="field"><label>Nome del sito</label><input type="text" name="site_name" value="{{ s.site_name }}" maxlength="80"></div>
     <div class="field"><label>Email admin <span class="muted">(riceve le notifiche; se vuota usa l'account Google)</span></label>
       <input type="email" name="admin_email" value="{{ s.admin_email }}"></div>
-    <div class="field"><label>Fuso orario</label>
-      <input type="text" name="timezone" value="{{ s.timezone }}" list="tzlist" required>
-      <datalist id="tzlist">{% for t in timezones %}<option value="{{ t }}">{% endfor %}</datalist></div>
+    <div class="field"><label for="timezone">Fuso orario</label>
+      <select name="timezone" id="timezone" required>
+        {% for t in timezones %}<option value="{{ t }}" {{ 'selected' if t == s.timezone }}>{{ t.replace('_', ' ') }}</option>{% endfor %}
+      </select>
+      <div class="muted small">Ora attuale in questo fuso: <strong>{{ now_local.strftime('%H:%M') }}</strong>.
+        Disponibilità, pagine ed email usano questo fuso. Le prenotazioni già fatte restano allo stesso momento assoluto anche se lo cambi.</div></div>
   </section>
   <section class="card">
     <h2>Regole di prenotazione</h2>
@@ -21,6 +24,54 @@
       <div class="muted small">Es. 30 → 9:00, 9:30, 10:00…</div></div>
   </section>
 </div>
+
+<div class="cols">
+  <section class="card">
+    <h2>Cliente</h2>
+    <div class="field"><label for="phone_mode">Numero di telefono</label>
+      <select name="phone_mode" id="phone_mode">
+        <option value="required" {{ 'selected' if s.phone_mode == 'required' }}>Obbligatorio</option>
+        <option value="optional" {{ 'selected' if s.phone_mode == 'optional' }}>Facoltativo</option>
+        <option value="hidden" {{ 'selected' if s.phone_mode == 'hidden' }}>Non chiederlo</option>
+      </select></div>
+    <div class="field">
+      <label class="check"><input type="checkbox" name="allow_client_changes" value="1" {{ 'checked' if s.allow_client_changes == '1' }}> Il cliente può annullare o spostare la call da solo</label>
+    </div>
+    <div class="field"><label>…fino a quante ore prima della call</label><input type="number" name="change_notice_hours" value="{{ s.change_notice_hours }}" min="0" max="720">
+      <div class="muted small">Dopo, il link nell'email mostra solo i dettagli e invita a contattarti.</div></div>
+  </section>
+  <section class="card">
+    <h2>Promemoria via email</h2>
+    <p class="muted small">Il cliente riceve un'email prima della call. Metti 0 per disattivare un promemoria.</p>
+    <div class="row">
+      <div class="field"><label>Primo promemoria (ore prima)</label><input type="number" name="reminder1_hours" value="{{ s.reminder1_hours }}" min="0" max="336"></div>
+      <div class="field"><label>Secondo promemoria (ore prima)</label><input type="number" name="reminder2_hours" value="{{ s.reminder2_hours }}" min="0" max="336"></div>
+    </div>
+    <div class="muted small">Es. 24 e 1: un promemoria il giorno prima e uno un'ora prima. Se la call viene prenotata quando il promemoria sarebbe già dovuto partire, non viene inviato (basta la conferma).</div>
+  </section>
+</div>
+
+<section class="card" id="privacy">
+  <h2>Informativa privacy</h2>
+  <p class="muted small">Questi dati compaiono nella pagina <a href="{{ url_for('privacy') }}" target="_blank">/privacy ↗</a>, collegata al modulo di prenotazione. Il testo è un modello di partenza: fallo verificare da un consulente se la tua attività ha esigenze particolari.</p>
+  <div class="row">
+    <div class="field" style="flex:2 1 260px"><label>Titolare del trattamento <span class="muted">(nome e cognome o ragione sociale)</span></label>
+      <input type="text" name="privacy_controller" value="{{ s.privacy_controller }}" maxlength="200" placeholder="Mario Rossi"></div>
+    <div class="field"><label>P. IVA / C.F. <span class="muted">(opz.)</span></label>
+      <input type="text" name="privacy_vat" value="{{ s.privacy_vat }}" maxlength="60"></div>
+  </div>
+  <div class="row">
+    <div class="field" style="flex:2 1 260px"><label>Indirizzo</label>
+      <input type="text" name="privacy_address" value="{{ s.privacy_address }}" maxlength="300" placeholder="Via Roma 1, 00100 Roma"></div>
+    <div class="field"><label>Email per richieste privacy</label>
+      <input type="email" name="privacy_email" value="{{ s.privacy_email }}"></div>
+  </div>
+  <div class="field" style="max-width:340px"><label>Conservazione dei dati (mesi dopo la call)</label>
+    <input type="number" name="privacy_retention_months" value="{{ s.privacy_retention_months }}" min="0" max="120">
+    <div class="muted small">Le prenotazioni più vecchie vengono cancellate automaticamente. 0 = non cancellare.</div></div>
+  <div class="field"><label>Informazioni aggiuntive <span class="muted">(opz., es. DPO, altri fornitori)</span></label>
+    <textarea name="privacy_extra" maxlength="3000">{{ s.privacy_extra }}</textarea></div>
+</section>
 
 <section class="card">
   <h2>Google (Gmail + Calendar)</h2>
