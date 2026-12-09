@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block title %}{{ link.title }} · {{ site_name }}{% endblock %}
+{% block content %}
+<div class="book">
+  <aside class="card book-info">
+    <h1>{{ link.title }}</h1>
+    <div class="dur">⏱ {{ link.duration }} minuti</div>
+    {% if link.description %}<p style="white-space:pre-line">{{ link.description }}</p>{% endif %}
+    <p class="muted small" style="margin-bottom:0">Orari nel fuso {{ tz_name }}.</p>
+  </aside>
+
+  <section class="card">
+    {% if not days %}
+      <h2>Nessuna disponibilità</h2>
+      <p class="muted" style="margin:0">Al momento non ci sono orari liberi. Riprova più avanti.</p>
+    {% else %}
+    <form method="post" id="bookform" novalidate>
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <input type="hidden" name="slot" id="slot" value="{{ form.slot or '' }}">
+
+      <div class="step-title">1 · Scegli il giorno</div>
+      <div class="days" id="days"></div>
+
+      <div class="step-title">2 · Scegli l'orario</div>
+      <div class="times" id="times"></div>
+      {% if errors.slot %}<div class="err-text">{{ errors.slot }}</div>{% endif %}
+
+      <div id="details" class="hidden">
+        <div class="step-title">3 · I tuoi dati</div>
+        <div class="summary" id="summary"></div>
+        <div class="field">
+          <label for="name">Nome e cognome</label>
+          <input type="text" id="name" name="name" value="{{ form.name or '' }}" autocomplete="name" required maxlength="100">
+          {% if errors.name %}<div class="err-text">{{ errors.name }}</div>{% endif %}
+        </div>
+        <div class="row">
+          <div class="field">
+            <label for="email">Email</label>
+            <input type="email" id="email" name="email" value="{{ form.email or '' }}" autocomplete="email" required>
+            {% if errors.email %}<div class="err-text">{{ errors.email }}</div>{% endif %}
+          </div>
+          <div class="field">
+            <label for="phone">Telefono</label>
+            <input type="tel" id="phone" name="phone" value="{{ form.phone or '' }}" autocomplete="tel" placeholder="+39 333 1234567" required>
+            {% if errors.phone %}<div class="err-text">{{ errors.phone }}</div>{% endif %}
+          </div>
+        </div>
+        <div class="field">
+          <label for="notes">Note <span class="muted">(facoltative)</span></label>
+          <textarea id="notes" name="notes" maxlength="2000" placeholder="Di cosa vorresti parlare?">{{ form.notes or '' }}</textarea>
+          {% if errors.notes %}<div class="err-text">{{ errors.notes }}</div>{% endif %}
+        </div>
+        <button class="btn" type="submit" id="submitbtn">Conferma prenotazione</button>
+      </div>
+    </form>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if days %}
+<script>
+(function(){
+  const DAYS = {{ days|tojson }};
+  const DURATION = {{ link.duration }};
+  const daysEl = document.getElementById('days');
+  const timesEl = document.getElementById('times');
+  const slotEl = document.getElementById('slot');
+  const details = document.getElementById('details');
+  const summary = document.getElementById('summary');
+  let selDay = null;
+
+  function endTime(t){
+    const [h,m] = t.split(':').map(Number);
+    const tot = h*60 + m + DURATION;
+    return String(Math.floor(tot/60)%24).padStart(2,'0') + ':' + String(tot%60).padStart(2,'0');
+  }
+
+  function renderDays(){
+    daysEl.innerHTML = '';
+    DAYS.forEach((d,i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'day' + (selDay === i ? ' sel' : '');
+      b.innerHTML = `<div class="dow">${d.dow}</div><div class="num">${d.day}</div><div class="mon">${d.month}</div><div class="cnt">${d.times.length} liberi</div>`;
+      b.onclick = () => { selDay = i; slotEl.value = ''; renderDays(); renderTimes(); };
+      daysEl.appendChild(b);
+    });
+  }
+
+  function renderTimes(){
+    timesEl.innerHTML = '';
+    if (selDay === null) return;
+    const d = DAYS[selDay];
+    d.times.forEach(t => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'time' + (slotEl.value === t.v ? ' sel' : '');
+      b.textContent = t.t;
+      b.onclick = () => { slotEl.value = t.v; renderTimes(); };
+      timesEl.appendChild(b);
+    });
+    const chosen = d.times.find(t => t.v === slotEl.value);
+    if (chosen){
+      summary.textContent = `${d.full}, ${chosen.t}–${endTime(chosen.t)}`;
+      details.classList.remove('hidden');
+    } else {
+      details.classList.add('hidden');
+    }
+  }
+
+  // Preselezione (dopo errore di validazione) oppure primo giorno
+  if (slotEl.value){
+    const idx = DAYS.findIndex(d => d.times.some(t => t.v === slotEl.value));
+    if (idx >= 0) selDay = idx; else slotEl.value = '';
+  }
+  if (selDay === null) selDay = 0;
+  renderDays(); renderTimes();
+
+  document.getElementById('bookform').addEventListener('submit', e => {
+    const btn = document.getElementById('submitbtn');
+    btn.disabled = true; btn.textContent = 'Invio in corso…';
+  });
+})();
+</script>
+{% endif %}
+{% endblock %}

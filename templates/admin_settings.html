@@ -1,0 +1,73 @@
+{% extends "admin_base.html" %}
+{% block content %}
+<h1>Impostazioni</h1>
+<form method="post">
+<input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+<div class="cols">
+  <section class="card">
+    <h2>Generali</h2>
+    <div class="field"><label>Nome del sito</label><input type="text" name="site_name" value="{{ s.site_name }}" maxlength="80"></div>
+    <div class="field"><label>Email admin <span class="muted">(riceve le notifiche; se vuota usa l'account Google)</span></label>
+      <input type="email" name="admin_email" value="{{ s.admin_email }}"></div>
+    <div class="field"><label>Fuso orario</label>
+      <input type="text" name="timezone" value="{{ s.timezone }}" list="tzlist" required>
+      <datalist id="tzlist">{% for t in timezones %}<option value="{{ t }}">{% endfor %}</datalist></div>
+  </section>
+  <section class="card">
+    <h2>Regole di prenotazione</h2>
+    <div class="field"><label>Preavviso minimo (ore)</label><input type="number" name="min_notice_hours" value="{{ s.min_notice_hours }}" min="0" max="720"></div>
+    <div class="field"><label>Pausa tra una call e l'altra (minuti)</label><input type="number" name="buffer_minutes" value="{{ s.buffer_minutes }}" min="0" max="240"></div>
+    <div class="field"><label>Intervallo tra gli orari proposti (minuti)</label><input type="number" name="slot_step" value="{{ s.slot_step }}" min="5" max="240" step="5">
+      <div class="muted small">Es. 30 → 9:00, 9:30, 10:00…</div></div>
+  </section>
+</div>
+
+<section class="card">
+  <h2>Google (Gmail + Calendar)</h2>
+  <p>Stato:
+    {% if google_ok %}<span class="pill ok">Collegato{% if s.google_email %} come {{ s.google_email }}{% endif %}</span>
+    {% else %}<span class="pill warn">Non collegato</span>{% endif %}
+  </p>
+  <div class="row">
+    <div class="field"><label>ID calendario</label><input type="text" name="calendar_id" value="{{ s.calendar_id }}">
+      <div class="muted small"><code>primary</code> = calendario principale dell'account collegato.</div></div>
+  </div>
+  <div class="field">
+    <label class="check"><input type="checkbox" name="use_meet" value="1" {{ 'checked' if s.use_meet == '1' }}> Crea automaticamente un link Google Meet</label>
+    <label class="check"><input type="checkbox" name="check_google_busy" value="1" {{ 'checked' if s.check_google_busy == '1' }}> Escludi gli orari già occupati nel calendario Google</label>
+  </div>
+  <details {{ 'open' if not client_id }}>
+    <summary>Credenziali OAuth {% if client_id %}(configurate: {{ client_id[:24] }}…){% endif %}</summary>
+    <div style="margin-top:10px">
+      <p class="small muted">In Google Cloud Console crea un client OAuth di tipo <strong>Applicazione web</strong>, aggiungi questo URI di reindirizzamento autorizzato e incolla qui il JSON scaricato.</p>
+      <p><span class="copy">{{ redirect_uri }}</span></p>
+      <textarea name="google_client_config" placeholder='{"web":{"client_id":"…","client_secret":"…", …}}' style="font-family:ui-monospace,Menlo,monospace;font-size:.82rem"></textarea>
+      <div class="muted small">Lascia vuoto per mantenere quello già salvato.</div>
+    </div>
+  </details>
+</section>
+
+<button class="btn">Salva impostazioni</button>
+</form>
+
+<section class="card" style="margin-top:20px">
+  <h2>Collegamento account</h2>
+  <div style="display:flex;gap:10px;flex-wrap:wrap">
+    {% if client_id %}
+      <a class="btn" href="{{ url_for('google_connect') }}">{{ 'Ricollega' if google_ok else 'Collega' }} account Google</a>
+    {% else %}
+      <span class="muted">Salva prima le credenziali OAuth.</span>
+    {% endif %}
+    {% if google_ok %}
+      <form method="post" action="{{ url_for('google_test') }}" class="inline">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <button class="btn secondary">Invia email di prova</button>
+      </form>
+      <form method="post" action="{{ url_for('google_disconnect') }}" class="inline" onsubmit="return confirm('Scollegare Google?')">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <button class="btn danger">Scollega</button>
+      </form>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Admin · {{ site_name }}{% endblock %}
+{% block header %}
+<header class="topbar"><div class="wrap">
+  <a class="brand" href="{{ url_for('admin_dashboard') }}">{{ site_name }} · Admin</a>
+  {% if session.admin %}
+  {% set ep = request.endpoint %}
+  <nav>
+    <a href="{{ url_for('admin_dashboard') }}" class="{{ 'active' if ep == 'admin_dashboard' }}">Prenotazioni</a>
+    <a href="{{ url_for('admin_availability') }}" class="{{ 'active' if ep == 'admin_availability' }}">Disponibilità</a>
+    <a href="{{ url_for('admin_links') }}" class="{{ 'active' if ep == 'admin_links' }}">Link</a>
+    <a href="{{ url_for('admin_settings') }}" class="{{ 'active' if ep == 'admin_settings' }}">Impostazioni</a>
+    <a href="{{ url_for('admin_password') }}" class="{{ 'active' if ep == 'admin_password' }}">Password</a>
+    <a href="{{ url_for('index') }}" target="_blank">Sito ↗</a>
+    <a href="{{ url_for('admin_logout') }}">Esci</a>
+  </nav>
+  {% endif %}
+</div></header>
+{% endblock %}

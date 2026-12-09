@@ -1,0 +1,62 @@
+{% extends "admin_base.html" %}
+{% block content %}
+<h1>Prenotazioni</h1>
+{% if not google_ok %}
+<div class="notice">Google non è collegato: le prenotazioni vengono salvate ma non partono email né eventi in calendario. <a href="{{ url_for('admin_settings') }}">Collega Google</a>.</div>
+{% elif not admin_mail %}
+<div class="notice">Nessuna email admin impostata: non riceverai le notifiche. <a href="{{ url_for('admin_settings') }}">Impostala</a>.</div>
+{% endif %}
+
+<div class="tabs">
+  <a href="{{ url_for('admin_dashboard') }}" class="{{ 'active' if view == 'upcoming' }}">Prossime</a>
+  <a href="{{ url_for('admin_dashboard', view='past') }}" class="{{ 'active' if view == 'past' }}">Passate</a>
+  <a href="{{ url_for('admin_dashboard', view='cancelled') }}" class="{{ 'active' if view == 'cancelled' }}">Annullate</a>
+</div>
+
+<div class="card">
+{% if bookings %}
+<div class="table-wrap"><table>
+  <thead><tr><th>Quando</th><th>Call</th><th>Cliente</th><th>Note</th><th>Stato</th><th></th></tr></thead>
+  <tbody>
+  {% for b in bookings %}
+  <tr>
+    <td><strong>{{ b.start|giorno }}</strong><br>{{ b.start|ora }}–{{ b.end|ora }}</td>
+    <td>{{ b.title }}<br><span class="muted small">{{ b.duration }} min</span>
+      {% if b.meet_link %}<br><a class="small" href="{{ b.meet_link }}" target="_blank">Meet ↗</a>{% endif %}</td>
+    <td><strong>{{ b.name }}</strong><br>
+      <a href="mailto:{{ b.email }}">{{ b.email }}</a><br>
+      <a href="tel:{{ b.phone }}">{{ b.phone }}</a></td>
+    <td class="note-cell">{{ b.notes }}</td>
+    <td>
+      {% if b.status == 'cancelled' %}<span class="pill err">Annullata</span>
+      {% elif b.sync_error %}<span class="pill warn" title="{{ b.sync_error }}">Da sincronizzare</span>
+        <div class="small muted" style="max-width:220px">{{ b.sync_error }}</div>
+      {% else %}<span class="pill ok">Confermata</span>{% endif %}
+    </td>
+    <td style="white-space:nowrap">
+      {% if b.status == 'confirmed' %}
+        {% if b.sync_error %}
+        <form method="post" action="{{ url_for('admin_resync', bid=b.id) }}" class="inline">
+          <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+          <button class="btn small secondary">Riprova</button>
+        </form>
+        {% endif %}
+        <details style="display:inline-block">
+          <summary class="small" style="color:var(--err)">Annulla</summary>
+          <form method="post" action="{{ url_for('admin_cancel', bid=b.id) }}" style="margin-top:6px">
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+            <label class="check small"><input type="checkbox" name="notify" value="1" checked> Avvisa il cliente</label>
+            <button class="btn small danger" style="margin-top:4px">Conferma annullamento</button>
+          </form>
+        </details>
+      {% endif %}
+    </td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% else %}
+<p class="muted" style="margin:0">Nessuna prenotazione da mostrare.</p>
+{% endif %}
+</div>
+{% endblock %}

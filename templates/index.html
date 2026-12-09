@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ site_name }}</h1>
+<p class="muted">Scegli il tipo di call che vuoi prenotare.</p>
+{% if links %}
+<div class="grid grid-links" style="margin-top:20px">
+  {% for l in links %}
+  <a class="card link-card" href="{{ url_for('book', slug=l.slug) }}">
+    <h2 style="margin-bottom:.3em">{{ l.title }}</h2>
+    <span class="pill">{{ l.duration }} minuti</span>
+    {% if l.description %}<p class="muted small" style="margin-bottom:0">{{ l.description }}</p>{% endif %}
+  </a>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card"><p class="muted" style="margin:0">Al momento non ci sono call prenotabili pubblicamente. Se hai ricevuto un link diretto, usa quello.</p></div>
+{% endif %}
+{% endblock %}

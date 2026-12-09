@@ -1,0 +1,84 @@
+{% extends "admin_base.html" %}
+{% block content %}
+<h1>Link di prenotazione</h1>
+<p class="muted">Ogni link è un tipo di call diverso, con un suo titolo e una sua durata. I link pubblici compaiono nella home; quelli privati sono raggiungibili solo con l'indirizzo diretto.</p>
+
+<section class="card">
+  <h2>Nuovo link</h2>
+  <form method="post" action="{{ url_for('link_add') }}">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <div class="row">
+      <div class="field" style="flex:2 1 240px"><label>Titolo</label><input type="text" name="title" id="new-title" placeholder="Call conoscitiva" required maxlength="120"></div>
+      <div class="field"><label>Link</label>
+        <div style="display:flex;align-items:center;gap:4px"><span class="muted">/</span><input type="text" name="slug" id="new-slug" placeholder="call-conoscitiva" maxlength="50"></div></div>
+      <div class="field" style="flex:0 1 130px"><label>Durata (min)</label><input type="number" name="duration" value="30" min="5" max="480" step="5" required></div>
+    </div>
+    <div class="field"><label>Descrizione <span class="muted">(opz.)</span></label><textarea name="description" maxlength="1000" style="min-height:60px"></textarea></div>
+    <div class="row" style="align-items:center;justify-content:space-between">
+      <label class="check"><input type="checkbox" name="public" value="1" checked> Mostra nella home pubblica</label>
+      <button class="btn">Crea link</button>
+    </div>
+  </form>
+</section>
+
+{% for l in links %}
+<section class="card">
+  <div class="row" style="justify-content:space-between;align-items:center">
+    <div>
+      <h2 style="margin:0">{{ l.title }}</h2>
+      <span class="pill">{{ l.duration }} min</span>
+      {% if l.active %}<span class="pill ok">Attivo</span>{% else %}<span class="pill err">Disattivato</span>{% endif %}
+      {% if l.public %}<span class="pill">Pubblico</span>{% else %}<span class="pill">Privato</span>{% endif %}
+      <span class="pill">{{ l.upcoming }} prossime</span>
+    </div>
+    <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+      <span class="copy" id="url-{{ l.id }}">{{ base }}/{{ l.slug }}</span>
+      <button class="btn small secondary" type="button" onclick="copyUrl({{ l.id }}, this)">Copia</button>
+      <a class="btn small secondary" href="{{ url_for('book', slug=l.slug) }}" target="_blank">Apri ↗</a>
+    </div>
+  </div>
+  <details style="margin-top:12px">
+    <summary>Modifica</summary>
+    <form method="post" action="{{ url_for('link_edit', lid=l.id) }}" style="margin-top:12px">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <div class="row">
+        <div class="field" style="flex:2 1 240px"><label>Titolo</label><input type="text" name="title" value="{{ l.title }}" required maxlength="120"></div>
+        <div class="field"><label>Link</label><input type="text" name="slug" value="{{ l.slug }}" required maxlength="50"></div>
+        <div class="field" style="flex:0 1 130px"><label>Durata (min)</label><input type="number" name="duration" value="{{ l.duration }}" min="5" max="480" step="5" required></div>
+      </div>
+      <div class="field"><label>Descrizione</label><textarea name="description" maxlength="1000" style="min-height:60px">{{ l.description }}</textarea></div>
+      <div class="row" style="align-items:center;justify-content:space-between">
+        <div style="display:flex;gap:18px;flex-wrap:wrap">
+          <label class="check"><input type="checkbox" name="active" value="1" {{ 'checked' if l.active }}> Attivo</label>
+          <label class="check"><input type="checkbox" name="public" value="1" {{ 'checked' if l.public }}> Pubblico</label>
+        </div>
+        <button class="btn">Salva</button>
+      </div>
+    </form>
+    <form method="post" action="{{ url_for('link_delete', lid=l.id) }}" style="margin-top:10px" onsubmit="return confirm('Eliminare il link /{{ l.slug }}? Le prenotazioni già fatte restano.')">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <button class="btn small danger">Elimina link</button>
+    </form>
+  </details>
+</section>
+{% else %}
+<div class="card"><p class="muted" style="margin:0">Nessun link ancora. Creane uno qui sopra.</p></div>
+{% endfor %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+function slugify(s){
+  return s.normalize('NFKD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,50);
+}
+const t = document.getElementById('new-title'), s = document.getElementById('new-slug');
+let touched = false;
+s.addEventListener('input', () => touched = s.value !== '');
+t.addEventListener('input', () => { if (!touched) s.value = slugify(t.value); });
+function copyUrl(id, btn){
+  navigator.clipboard.writeText(document.getElementById('url-' + id).textContent).then(() => {
+    const o = btn.textContent; btn.textContent = 'Copiato!'; setTimeout(() => btn.textContent = o, 1500);
+  });
+}
+</script>
+{% endblock %}

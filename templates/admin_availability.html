@@ -1,0 +1,123 @@
+{% extends "admin_base.html" %}
+{% block content %}
+<h1>Disponibilità</h1>
+<p class="muted">L'orario settimanale vale per tutti i giorni; le eccezioni sostituiscono l'orario di un giorno specifico (chiusura o fasce personalizzate). I clienti possono prenotare nei prossimi 90 giorni.</p>
+
+<div class="cols">
+  <section class="card">
+    <h2>Orario settimanale</h2>
+    <div class="weekly">
+      {% for wd in range(7) %}
+      <div class="wd">
+        <div class="wd-name">{{ GIORNI[wd] }}</div>
+        {% for r in weekly[wd] %}
+          <span class="chip">{{ r.start }}–{{ r.end }}
+            <form method="post" action="{{ url_for('weekly_delete', wid=r.id) }}" class="inline">
+              <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+              <button class="linkbtn" title="Rimuovi">×</button>
+            </form>
+          </span>
+        {% else %}
+          <span class="chip closed">Non disponibile</span>
+        {% endfor %}
+      </div>
+      {% endfor %}
+    </div>
+
+    <h3 style="margin-top:20px">Aggiungi fascia oraria</h3>
+    <form method="post" action="{{ url_for('weekly_add') }}">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <div class="field daypick">
+        {% for wd in range(7) %}<label><input type="checkbox" name="weekday" value="{{ wd }}"> {{ GIORNI_BREVI[wd] }}</label>{% endfor %}
+      </div>
+      <div class="row">
+        <div class="field"><label>Dalle</label><input type="time" name="start" value="09:00" required></div>
+        <div class="field"><label>Alle</label><input type="time" name="end" value="13:00" required></div>
+        <div class="field" style="flex:0 0 auto"><button class="btn">Aggiungi</button></div>
+      </div>
+    </form>
+  </section>
+
+  <section class="card" id="exc-form">
+    <h2>Eccezioni giorno per giorno</h2>
+    <form method="post" action="{{ url_for('exception_add') }}">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <div class="row">
+        <div class="field"><label>Dal giorno</label><input type="date" name="day" id="exc-day" min="{{ today }}" required></div>
+        <div class="field"><label>Al giorno <span class="muted">(opz.)</span></label><input type="date" name="day_to" id="exc-day-to" min="{{ today }}"></div>
+      </div>
+      <div class="field">
+        <label class="check"><input type="radio" name="kind" value="closed" checked onchange="toggleKind()"> Chiuso tutto il giorno</label>
+        <label class="check"><input type="radio" name="kind" value="custom" onchange="toggleKind()"> Orario personalizzato (sostituisce quello settimanale)</label>
+      </div>
+      <div class="row hidden" id="exc-hours">
+        <div class="field"><label>Dalle</label><input type="time" name="start" value="09:00"></div>
+        <div class="field"><label>Alle</label><input type="time" name="end" value="13:00"></div>
+      </div>
+      <div class="field"><label>Nota <span class="muted">(opz., es. ferie)</span></label><input type="text" name="note" maxlength="200"></div>
+      <button class="btn">Salva eccezione</button>
+      <p class="muted small" style="margin-bottom:0">Per più fasce nello stesso giorno, aggiungi l'orario personalizzato più volte.</p>
+    </form>
+
+    {% if exceptions %}
+    <h3 style="margin-top:22px">Eccezioni attive</h3>
+    <div class="weekly">
+      {% for e in exceptions %}
+      <div class="wd">
+        <div class="wd-name" style="width:auto;min-width:150px">{{ e.day|giorno }}</div>
+        {% for r in e.rows %}
+          <span class="chip {{ 'closed' if r.start is none }}" title="{{ r.note }}">
+            {{ 'Chiuso' if r.start is none else r.start ~ '–' ~ r.end }}{% if r.note %} · {{ r.note }}{% endif %}
+            <form method="post" action="{{ url_for('exception_delete', eid=r.id) }}" class="inline">
+              <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+              <button class="linkbtn" title="Rimuovi">×</button>
+            </form>
+          </span>
+        {% endfor %}
+        <form method="post" action="{{ url_for('exception_reset') }}" class="inline">
+          <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+          <input type="hidden" name="day" value="{{ e.day }}">
+          <button class="btn small secondary">Ripristina settimanale</button>
+        </form>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </section>
+</div>
+
+<section class="card">
+  <h2>Prossimi 90 giorni</h2>
+  <p class="muted small">Clicca su un giorno per creare un'eccezione. Il numero in alto a destra indica le call già prenotate.</p>
+  <div class="cal">
+    {% for g in GIORNI_BREVI %}<div class="hd">{{ g }}</div>{% endfor %}
+    {% for week in weeks %}{% for c in week %}
+      {% if c.in_range %}
+      <button type="button" class="c {{ c.kind }} {{ 'today' if c.today }}" onclick="pickDay('{{ c.iso }}')">
+        <span class="top"><span class="n">{{ c.day }}</span>{% if c.show_month %}<span class="m">{{ c.month }}</span>{% endif %}</span>
+        {% if c.bookings %}<span class="b">{{ c.bookings }}</span>{% endif %}
+        {% if c.kind == 'closed' %}<span class="h">Chiuso</span>
+        {% else %}{% for h in c.hours %}<span class="h">{{ h }}</span>{% else %}<span class="h" style="color:var(--muted)">—</span>{% endfor %}{% endif %}
+      </button>
+      {% else %}
+      <div class="c out"><span class="n">{{ c.day }}</span></div>
+      {% endif %}
+    {% endfor %}{% endfor %}
+  </div>
+  <div class="legend"><span>Orario settimanale</span><span class="l-custom">Eccezione personalizzata</span><span class="l-closed">Chiuso</span></div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function toggleKind(){
+  const custom = document.querySelector('input[name=kind]:checked').value === 'custom';
+  document.getElementById('exc-hours').classList.toggle('hidden', !custom);
+}
+function pickDay(iso){
+  document.getElementById('exc-day').value = iso;
+  document.getElementById('exc-day-to').value = '';
+  document.getElementById('exc-form').scrollIntoView({behavior:'smooth'});
+}
+</script>
+{% endblock %}
