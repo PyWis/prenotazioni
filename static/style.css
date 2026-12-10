@@ -101,16 +101,22 @@ textarea{min-height:90px;resize:vertical}
 .notice{padding:12px 16px;border-radius:var(--radius-sm);background:var(--warn-soft);color:var(--warn);margin-bottom:14px}
 
 /* booking page */
-.book{display:grid;grid-template-columns:300px 1fr;gap:24px;align-items:start}
-@media(max-width:820px){.book{grid-template-columns:1fr}}
+.book{display:grid;grid-template-columns:300px minmax(0,1fr);gap:24px;align-items:start}
+.book>*{min-width:0}
+@media(max-width:820px){.book{grid-template-columns:minmax(0,1fr);gap:0}}
 .book-info{border-top:4px solid var(--blue)}
 .book-info .dur{display:flex;align-items:center;gap:6px;color:var(--muted);margin:6px 0 14px}
-.days{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x mandatory}
+.days-wrap{position:relative;display:flex;align-items:center;gap:6px;min-width:0}
+.days{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 8px;scroll-snap-type:x proximity;scroll-behavior:smooth;flex:1 1 auto;min-width:0;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+.days-nav{flex:0 0 auto;width:36px;height:36px;margin-bottom:6px;border-radius:50%;border:1px solid var(--line);background:var(--white);color:var(--accent);font:inherit;font-size:1.2rem;line-height:1;cursor:pointer;display:grid;place-items:center;box-shadow:var(--shadow)}
+.days-nav:hover:not([disabled]){border-color:var(--blue);background:var(--bg-blue)}
+.days-nav[disabled]{opacity:.35;cursor:default;box-shadow:none}
+.days-nav[hidden]{display:none}
 .day{flex:0 0 auto;width:72px;padding:10px 4px;border:1px solid var(--line);border-radius:16px;background:var(--white);cursor:pointer;text-align:center;scroll-snap-align:start;font:inherit;color:var(--ink)}
 .day .dow{font-size:.75rem;text-transform:uppercase;color:var(--soft);letter-spacing:.04em}
 .day .num{font-size:1.35rem;font-weight:700;line-height:1.2;color:var(--navy)}
 .day .mon{font-size:.8rem;color:var(--soft)}
-.day .cnt{font-size:.7rem;color:var(--accent);margin-top:2px}
+.day .cnt{font-size:.7rem;color:var(--accent);margin-top:2px;white-space:nowrap}
 .day:hover{border-color:var(--blue)}
 .day.sel{background:var(--accent);border-color:var(--accent);color:var(--white)}
 .day.sel .dow,.day.sel .mon,.day.sel .cnt,.day.sel .num{color:var(--white)}
@@ -118,6 +124,21 @@ textarea{min-height:90px;resize:vertical}
 .time{padding:10px 0;border:1px solid var(--blue);border-radius:999px;background:var(--white);color:var(--accent);font:inherit;font-weight:600;cursor:pointer}
 .time:hover{background:var(--bg-blue)}
 .time.sel{background:var(--accent);border-color:var(--accent);color:var(--white)}
+@media(max-width:820px){
+  .book-info h1{font-size:1.5rem}
+}
+@media(max-width:560px){
+  .wrap{padding:0 14px}
+  main.wrap{padding-top:18px;padding-bottom:36px}
+  .card{padding:18px;border-radius:16px;margin-bottom:14px}
+  .days-nav{display:none}
+  .days{margin:0 -18px;padding:2px 18px 8px;scroll-padding:0 18px}
+  .day{width:64px;padding:8px 2px}
+  .day .num{font-size:1.2rem}
+  .times{grid-template-columns:repeat(auto-fill,minmax(78px,1fr))}
+  .time{padding:11px 0}
+  .btn#submitbtn{width:100%;justify-content:center}
+}
 .step-title{font-size:.8rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--blue-title);margin:20px 0 8px}
 .step-title.first{margin-top:0}
 .summary{padding:12px 16px;border-radius:var(--radius-sm);background:var(--bg-blue);color:var(--navy);font-weight:600;margin-bottom:16px;border-left:4px solid var(--cyan)}
