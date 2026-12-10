@@ -37,7 +37,11 @@
       {% endif %}
 
       <div class="step-title first">1 · Scegli il giorno</div>
-      <div class="days" id="days"></div>
+      <div class="days-wrap">
+        <button type="button" class="days-nav" id="daysprev" aria-label="Giorni precedenti">‹</button>
+        <div class="days" id="days"></div>
+        <button type="button" class="days-nav" id="daysnext" aria-label="Giorni successivi">›</button>
+      </div>
 
       <div class="step-title">2 · Scegli l'orario</div>
       <div class="times" id="times"></div>
@@ -100,7 +104,24 @@
   const slotEl = document.getElementById('slot');
   const details = document.getElementById('details');
   const summary = document.getElementById('summary');
+  const prevBtn = document.getElementById('daysprev');
+  const nextBtn = document.getElementById('daysnext');
   let selDay = null;
+
+  function updateNav(){
+    const max = daysEl.scrollWidth - daysEl.clientWidth;
+    const noScroll = max <= 2;
+    prevBtn.hidden = nextBtn.hidden = noScroll;
+    prevBtn.disabled = daysEl.scrollLeft <= 2;
+    nextBtn.disabled = daysEl.scrollLeft >= max - 2;
+  }
+  function scrollDays(dir){
+    daysEl.scrollBy({left: dir * Math.max(daysEl.clientWidth * 0.8, 80), behavior: 'smooth'});
+  }
+  prevBtn.onclick = () => scrollDays(-1);
+  nextBtn.onclick = () => scrollDays(1);
+  daysEl.addEventListener('scroll', updateNav, {passive: true});
+  window.addEventListener('resize', updateNav);
 
   function endTime(t){
     const [h,m] = t.split(':').map(Number);
@@ -118,6 +139,7 @@
       b.onclick = () => { selDay = i; slotEl.value = ''; renderDays(); renderTimes(); };
       daysEl.appendChild(b);
     });
+    updateNav();
   }
 
   function renderTimes(){
@@ -148,6 +170,10 @@
   }
   if (selDay === null) selDay = 0;
   renderDays(); renderTimes();
+  // Porta in vista il giorno preselezionato
+  const selEl = daysEl.children[selDay];
+  if (selEl && selDay > 0) daysEl.scrollLeft = selEl.offsetLeft - daysEl.offsetLeft - 8;
+  updateNav();
 
   document.getElementById('bookform').addEventListener('submit', e => {
     const btn = document.getElementById('submitbtn');
